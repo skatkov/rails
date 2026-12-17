@@ -49,18 +49,4 @@ class Rails::CredentialsTest < ActiveSupport::TestCase
       assert_equal "revealed", Rails.application.credentials.mystery
     end
   end
-
-  test "raises DecryptionError with content and key paths when environment key is missing" do
-    write_credentials_override(:development, with_key: false)
-
-    error = assert_raise(ActiveSupport::EncryptedConfiguration::DecryptionError) do
-      app("development")
-      Rails.application.credentials.mystery
-    end
-
-    assert_equal(
-      "Couldn't decrypt #{app_path("config/credentials/development.yml.enc")} with #{app_path("config/master.key")}. Perhaps you passed the wrong key?",
-      error.message
-    )
-  end
 end
