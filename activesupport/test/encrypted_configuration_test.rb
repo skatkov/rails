@@ -133,6 +133,39 @@ class EncryptedConfigurationTest < ActiveSupport::TestCase
     assert_raise(ActiveSupport::EncryptedFile::InvalidKeyLengthError) { new_credentials.config }
   end
 
+  test "raises helpful error when decrypting with the wrong key file" do
+    @credentials.write({ something: { good: true } }.to_yaml)
+    File.write(@credentials_key_path, ActiveSupport::EncryptedConfiguration.generate_key)
+
+    error = assert_raise(ActiveSupport::EncryptedConfiguration::DecryptionError) do
+      new_credentials.config
+    end
+
+    assert_equal(
+      "Couldn't decrypt #{@credentials_config_path} with #{@credentials_key_path}. Perhaps you passed the wrong key?",
+      error.message
+    )
+  end
+
+  test "raises helpful error when decrypting with the wrong env key" do
+    @credentials.write({ something: { good: true } }.to_yaml)
+
+    begin
+      ENV["RAILS_MASTER_KEY"] = ActiveSupport::EncryptedConfiguration.generate_key
+
+      error = assert_raise(ActiveSupport::EncryptedConfiguration::DecryptionError) do
+        new_credentials.config
+      end
+
+      assert_equal(
+        "Couldn't decrypt #{@credentials_config_path} with ENV['RAILS_MASTER_KEY']. Perhaps you passed the wrong key?",
+        error.message
+      )
+    ensure
+      ENV["RAILS_MASTER_KEY"] = nil
+    end
+  end
+
   test "raises key error when accessing config via bang method" do
     assert_raise(KeyError) { @credentials.something! }
   end
