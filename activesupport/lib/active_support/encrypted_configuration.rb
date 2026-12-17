@@ -54,11 +54,7 @@ module ActiveSupport
 
     class DecryptionError < RuntimeError
       def initialize(content_path, key_source = nil)
-        if key_source
-          super "Couldn't decrypt #{content_path} with #{key_source}. Perhaps you passed the wrong key?"
-        else
-          super "Couldn't decrypt #{content_path}. Perhaps you passed the wrong key?"
-        end
+        super "Couldn't decrypt #{content_path}#{" with #{key_source}" if key_source}. Perhaps you passed the wrong key?"
       end
     end
 
@@ -144,6 +140,7 @@ module ActiveSupport
       # Allow a config to be started without a file present
       ""
     rescue ActiveSupport::MessageEncryptor::InvalidMessage
+      key_source = read_env_key ? "ENV['#{env_key}']" : (key_path if read_key_file)
       raise DecryptionError.new(content_path, key_source)
     end
 
@@ -215,14 +212,6 @@ module ActiveSupport
         config.presence || {}
       rescue Psych::SyntaxError
         raise InvalidContentError.new(content_path)
-      end
-
-      def key_source
-        if read_env_key
-          "ENV['#{env_key}']"
-        elsif read_key_file
-          key_path
-        end
       end
   end
 end
